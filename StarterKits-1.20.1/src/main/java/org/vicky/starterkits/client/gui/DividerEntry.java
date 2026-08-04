@@ -1,11 +1,11 @@
 package org.vicky.starterkits.client.gui;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.ContainerObjectSelectionList;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 
 import java.util.Collections;
 import java.util.List;
@@ -31,7 +31,7 @@ public class DividerEntry extends ContainerObjectSelectionList.Entry<DividerEntr
     }
 
     @Override
-    public List<? extends NarratableEntry> narratables() {
+    public @NonNull List<? extends NarratableEntry> narratables() {
         return Collections.emptyList();
     }
 }

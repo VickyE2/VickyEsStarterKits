@@ -2,18 +2,23 @@ package org.vicky.starterkits.network;
 
 
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
+import org.vicky.core.starterkits.network.*;
+import org.vicky.core.starterkits.platform.player.PlatformPlayer;
 import org.vicky.starterkits.StarterKits;
-import org.vicky.starterkits.network.packets.*;
+import org.vicky.starterkits.platform.ForgePlayer;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
 
-import static org.vicky.starterkits.StarterKits.LOGGER;
-
-public class PacketHandler {
-    private static final String PROTOCOL_VERSION = "1.3";
+public class PacketHandler implements PlatformNetwork {
+    private static final String PROTOCOL_VERSION = "2";
     public static final SimpleChannel INSTANCE = NetworkRegistry.newSimpleChannel(
             ResourceLocation.fromNamespaceAndPath(StarterKits.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -22,47 +27,67 @@ public class PacketHandler {
     );
 
     private static int packetId = 0;
+    private List<Class<NetworkPacket>> packets = new ArrayList<>();
 
-    public static void register() {
-        log("Registering KitListPacket at ID " + packetId);
-        INSTANCE.registerMessage(packetId++, KitListPacket.class,
-                KitListPacket::encode, KitListPacket::decode, KitListPacket::handle);
-        log("Registering ChooseKitPacket at ID " + packetId);
-        INSTANCE.registerMessage(packetId++, ChooseKitPacket.class,
-                ChooseKitPacket::encode, ChooseKitPacket::decode, ChooseKitPacket::handle);
-        log("Registering RequestRandomKitPacket at ID " + packetId);
-        INSTANCE.registerMessage(packetId++, RequestRandomKitPacket.class,
-                RequestRandomKitPacket::encode, RequestRandomKitPacket::decode, RequestRandomKitPacket::handle);
-        log("Registering CreateKitPacket at ID " + packetId);
-        INSTANCE.registerMessage(
-                packetId++, CreateKitPacket.class,
-                CreateKitPacket::encode, CreateKitPacket::decode, CreateKitPacket::handle,
-                Optional.of(NetworkDirection.PLAY_TO_SERVER));
-        log("Registering SyncClaimedKitsPacket at ID " + packetId);
-        INSTANCE.messageBuilder(SyncClaimedKitsPacket.class, packetId++, NetworkDirection.PLAY_TO_CLIENT)
-                .encoder(SyncClaimedKitsPacket::encode)
-                .decoder(SyncClaimedKitsPacket::decode)
-                .consumerMainThread(SyncClaimedKitsPacket::handle)
-                .add();
-        log("Registering SyncConfigPacket at ID " + packetId);
-        INSTANCE.registerMessage(packetId++, SyncConfigPacket.class,
-                        SyncConfigPacket::encode, SyncConfigPacket::decode, SyncConfigPacket::handle,
-                        Optional.of(NetworkDirection.PLAY_TO_CLIENT));
-        log("Registering OpenKitSelectorScreenPacket at ID " + packetId);
-        INSTANCE.registerMessage(packetId++, OpenKitSelectorScreenPacket.class,
-                 OpenKitSelectorScreenPacket::encode, OpenKitSelectorScreenPacket::decode, OpenKitSelectorScreenPacket::handle,
-                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
-        log("Registering RandomKitSelectionResultPacket at ID " + packetId);
-        INSTANCE.registerMessage(packetId++, RandomKitSelectionResultPacket.class,
-                 RandomKitSelectionResultPacket::encode, RandomKitSelectionResultPacket::decode, RandomKitSelectionResultPacket::handle,
-                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
-        log("Registering AutoRollForUser at ID " + packetId);
-        INSTANCE.registerMessage(packetId++, AutoRollForUser.class,
-                AutoRollForUser::encode, AutoRollForUser::decode, AutoRollForUser::handle,
-                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+    public PacketHandler() {
+
     }
 
-    private static void log(String msg) {
-        LOGGER.debug("[StarterKits::PacketHandler] " + msg);
+    @Override
+    public void build() {
+        packets = Collections.unmodifiableList(packets);
+    }
+
+    @Override
+    public <T extends NetworkPacket> void register(PacketType<T> type, PacketCodec<T> codec, PacketReceiver<T> receiver) {
+        INSTANCE.messageBuilder(type.packetClass(), packetId++, switch (type.direction()) {
+                    case CLIENT_TO_SERVER -> NetworkDirection.PLAY_TO_SERVER;
+                    case SERVER_TO_CLIENT -> NetworkDirection.PLAY_TO_CLIENT;
+                })
+                .encoder((packet, buf) -> codec.encode(packet, new ForgeByteBuffer(buf)))
+                .decoder((buf) -> codec.decode(new ForgeByteBuffer(buf)))
+                .consumerMainThread((packet, context) -> {
+                    receiver.receive(packet, new PacketContext() {
+                        @Override
+                        public PacketDirection direction() {
+                            return switch (context.get().getDirection()) {
+                                case PLAY_TO_CLIENT, LOGIN_TO_CLIENT -> PacketDirection.SERVER_TO_CLIENT;
+                                case PLAY_TO_SERVER, LOGIN_TO_SERVER -> PacketDirection.CLIENT_TO_SERVER;
+                            };
+                        }
+
+                        @Override
+                        public Optional<PlatformPlayer> sender() {
+                            return Optional.ofNullable(context.get().getSender() != null ? new ForgePlayer(context.get().getSender()) : null);
+                        }
+
+                        @Override
+                        public void execute(Runnable task) {
+                            context.get().enqueueWork(task);
+                            context.get().setPacketHandled(true);
+                        }
+                    });
+                })
+                .add();
+        packets.add((Class<NetworkPacket>) type.packetClass());
+    }
+
+    @Override
+    public <T extends NetworkPacket> void sendToServer(T packet) {
+        if (packets.contains(packet.getClass()))
+            INSTANCE.sendToServer(packet);
+    }
+
+    @Override
+    public <T extends NetworkPacket> void sendToPlayer(PlatformPlayer player, T packet) {
+        if (packets.contains(packet.getClass()))
+            if (player instanceof ForgePlayer indent)
+                INSTANCE.send(PacketDistributor.PLAYER.with(() -> ((ServerPlayer) indent.delegate())), packet);
+    }
+
+    @Override
+    public <T extends NetworkPacket> void sendToAll(T packet) {
+        if (packets.contains(packet.getClass()))
+            INSTANCE.send(PacketDistributor.ALL.noArg(), packet);
     }
 }

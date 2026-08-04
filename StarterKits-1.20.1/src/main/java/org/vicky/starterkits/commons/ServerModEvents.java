@@ -6,7 +6,7 @@ import net.minecraftforge.fml.common.Mod;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.vicky.starterkits.StarterKits;
-import org.vicky.starterkits.logic.ClaimedKitsStorage;
+import org.vicky.starterkits.logic.ForgeClaimedKitsStorage;
 
 @Mod.EventBusSubscriber(modid = StarterKits.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class ServerModEvents {
@@ -15,7 +15,6 @@ public class ServerModEvents {
     @SubscribeEvent
     public static void registerCaps(RegisterCapabilitiesEvent event) {
         LOGGER.debug("Registering capabilities");
-        event.register(ClaimedKitsStorage.class);
+        event.register(ForgeClaimedKitsStorage.class);
     }
-
 }

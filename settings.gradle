@@ -1,6 +1,10 @@
 pluginManagement {
     repositories {
+        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+        maven { url = 'https://maven.neoforged.net/releases' }
         gradlePluginPortal()
+        google()
+        mavenCentral()
         maven {
             name = 'MinecraftForge'
             url = 'https://maven.minecraftforge.net/'
@@ -13,4 +17,5 @@ plugins {
 }
 
 rootProject.name = 'StarterKits'
-include 'StarterKits-1.20.1', 'StarterKits-1.18'
+include 'StarterKits-1.21.1', 'StarterKits-1.20.4', 'StarterKits-1.20.1', 'StarterKits-1.18'
+include 'Core'

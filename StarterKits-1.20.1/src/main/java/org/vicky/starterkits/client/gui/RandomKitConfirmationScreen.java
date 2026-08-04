@@ -1,82 +1,119 @@
 package org.vicky.starterkits.client.gui;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import org.vicky.starterkits.client.ComponentUtil;
-import org.vicky.starterkits.data.Kit;
-import org.vicky.starterkits.network.packets.ChooseKitPacket;
-import org.vicky.starterkits.network.packets.RequestRandomKitPacket;
+import org.jspecify.annotations.NonNull;
+import org.vicky.core.starterkits.client.ComponentUtil;
+import org.vicky.core.starterkits.data.Kit;
+import org.vicky.core.starterkits.network.packets.ChooseKitPacket;
+import org.vicky.core.starterkits.network.packets.RequestRandomKitPacket;
+import org.vicky.starterkits.platform.ForgeHacks;
 
 import java.util.List;
 
 public class RandomKitConfirmationScreen extends Screen {
-    private KitList kitList;
     private final Kit kit;
     private final int rollsLeft;
+    private KitList kitList;
+    private boolean resolved;
 
     public RandomKitConfirmationScreen(Kit kit, int rollsLeft) {
-        super(ComponentUtil.createTranslated("Derived Kit"));
+        super(ForgeHacks.component(ComponentUtil.createTranslated("translations.gui.title.random")));
         this.kit = kit;
         this.rollsLeft = rollsLeft;
     }
 
     @Override
     protected void init() {
-        super.init();
+        clearWidgets();
 
-        this.kitList = new KitList(Minecraft.getInstance(), false, this.width, this.height, 40, this.height - 40, 54);
-        this.kitList.setEntries(List.of(kit));
+        kitList = new KitList(Minecraft.getInstance(), false, width, height, 46, height - 46, 82);
+        kitList.setViewMode(KitList.ViewMode.DETAILS);
+        kitList.setEntries(List.of(kit));
+        addRenderableWidget(kitList);
 
-        this.addRenderableWidget(kitList);
+        int buttonY = height - 31;
+        int groupWidth = 210;
+        int startX = width / 2 - groupWidth / 2;
 
-        // Retry button
-        var retryButton = Button.builder(ComponentUtil.createTranslated("Retries left: " + rollsLeft), btn -> {
-                    onClose();
-                    org.vicky.starterkits.network.PacketHandler.INSTANCE.sendToServer(
-                            new RequestRandomKitPacket()
-                    );
-                })
-                .bounds(this.width / 2 - 50, this.height - 60, 100, 20)
-                .build();
+        Button retryButton = addRenderableWidget(new Button.Builder(
+                        ForgeHacks.component(ComponentUtil.createTranslated("translations.gui.button.retry", rollsLeft)),
+                        button -> requestRetry()
+                )
+                        .bounds(
+                                startX,
+                                buttonY,
+                                102,
+                                20
+                        ).build()
+        );
         retryButton.active = rollsLeft > 0;
-        this.addRenderableWidget(retryButton);
-        // Confirm button
-        this.addRenderableWidget(Button.builder(ComponentUtil.createTranslated("Confirm"), btn -> confirmSelection())
-                .bounds(this.width / 2 - 50, this.height - 30, 100, 20)
-                .build());
+
+        addRenderableWidget(new Button.Builder(
+                ForgeHacks.component(ComponentUtil.createTranslated("translations.gui.button.keep")),
+                button -> confirmSelection()
+        )
+                .bounds(
+                        startX + 108,
+                        buttonY,
+                        102,
+                        20
+                ).build());
     }
 
-    @Override
-    public void renderBackground(GuiGraphics poseStack) {
-        poseStack.fill(0, 0, this.width, this.height, 0x88000000); // ARGB with alpha=0x88
+    private void requestRetry() {
+        if (resolved || rollsLeft <= 0) {
+            return;
+        }
+        resolved = true;
+        org.vicky.starterkits.network.PacketHandler.INSTANCE.sendToServer(new RequestRandomKitPacket());
+        super.onClose();
     }
 
     private void confirmSelection() {
-        var kitName = kit.name;
+        if (resolved) {
+            return;
+        }
+        resolved = true;
         org.vicky.starterkits.network.PacketHandler.INSTANCE.sendToServer(
-                new ChooseKitPacket(kitName, false, true)
+                new ChooseKitPacket(kit.name, false, true)
         );
-        this.onClose();
+        super.onClose();
     }
 
     @Override
     public void onClose() {
+        // Closing the final roll must still award it, but never double-send after Confirm/Reroll.
+        if (!resolved && rollsLeft < 1) {
+            confirmSelection();
+            return;
+        }
         super.onClose();
-        if (rollsLeft < 1) {
-            org.vicky.starterkits.network.PacketHandler.INSTANCE.sendToServer(
-                    new ChooseKitPacket(kit.name, false, true)
-            );
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics stack) {
+        stack.fill(0, 0, width, height, 0xD012151B);
+        stack.fill(0, 0, width, 42, 0xE0181D25);
+        stack.fill(0, height - 40, width, height, 0xE0181D25);
+        stack.fill(0, 41, width, 42, 0xFF343C48);
+        stack.fill(0, height - 40, width, height - 39, 0xFF343C48);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (kitList != null) {
+            kitList.tick();
         }
     }
 
     @Override
-    public void render(GuiGraphics poseStack, int mouseX, int mouseY, float partialTicks) {
-        this.renderBackground(poseStack);
-        kitList.tick();
-        poseStack.drawCenteredString(this.font, this.title, this.width / 2, 15, 0xFFFFFF);
+    public void render(@NonNull GuiGraphics poseStack, int mouseX, int mouseY, float partialTicks) {
+        renderBackground(poseStack);
+        poseStack.drawCenteredString(font, title, width / 2, 12, 0xFFF4F7FA);
         super.render(poseStack, mouseX, mouseY, partialTicks);
     }
 }

@@ -1,0 +1,53 @@
+plugins {
+    id 'org.jetbrains.kotlin.jvm' version '2.3.10'
+    id 'java-library'
+}
+
+configurations {
+    bundled {
+        canBeResolved = true
+        canBeConsumed = false
+
+        extendsFrom api
+        exclude group: "com.google.code.gson", module: "gson"
+    }
+}
+
+group = 'org.vicky.starterkits'
+version = '0.0.5'
+
+repositories {
+    mavenCentral()
+    maven {
+        url "https://libraries.minecraft.net"
+    }
+}
+
+dependencies {
+    testImplementation 'org.jetbrains.kotlin:kotlin-test'
+    implementation 'com.google.code.gson:gson:2.10.1'
+    api 'net.kyori:adventure-api:4.25.0'
+    api 'net.kyori:adventure-text-minimessage:4.25.0'
+    api 'net.kyori:adventure-text-serializer-plain:4.25.0'
+    api 'net.kyori:adventure-text-serializer-gson:4.25.0'
+    compileOnly 'org.jetbrains.kotlin:kotlin-stdlib:2.3.10'
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [mod_id     : mod_id, mod_name: mod_name, mod_license: mod_license,
+                             mod_version: mod_version, mod_authors: mod_authors, mod_description: mod_description,]
+
+    inputs.properties replaceProperties
+
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties + [project: project]
+    }
+}
+
+kotlin {
+    jvmToolchain(17)
+}
+
+test {
+    useJUnitPlatform()
+}

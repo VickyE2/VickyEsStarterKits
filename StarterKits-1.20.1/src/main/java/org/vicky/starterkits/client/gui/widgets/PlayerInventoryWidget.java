@@ -4,10 +4,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 
 import java.util.function.Consumer;
 
@@ -25,6 +28,7 @@ import java.util.function.Consumer;
 public class PlayerInventoryWidget extends AbstractWidget {
 
     private final Minecraft mc = Minecraft.getInstance();
+    private final ItemRenderer itemRenderer = mc.getItemRenderer();
     private final Consumer<ItemStack> onItemClicked;
 
     private final int cols = 9;
@@ -37,7 +41,7 @@ public class PlayerInventoryWidget extends AbstractWidget {
     }
 
     @Override
-    public void render(@NotNull GuiGraphics stack, int mouseX, int mouseY, float partialTicks) {
+    protected void renderWidget(@NonNull GuiGraphics stack, int mouseX, int mouseY, float p_268085_) {
         assert mc.player != null;
         assert mc.screen != null;
 
@@ -49,8 +53,8 @@ public class PlayerInventoryWidget extends AbstractWidget {
                 int index = (row == 3) ? col : 9 + row * 9 + col;
                 ItemStack slotStack = inventory.getItem(index);
 
-                int slotX = getX() + col * slotSize;
-                int slotY = getY() + row * slotSize;
+                int slotX = this.getX() + col * slotSize;
+                int slotY = this.getY() + row * slotSize;
 
                 stack.fill(slotX - 1, slotY - 1, slotX + 17, slotY + 17, 0xFF444444);
 
@@ -67,12 +71,6 @@ public class PlayerInventoryWidget extends AbstractWidget {
         if (!hoveredStack.isEmpty()) {
             stack.renderTooltip(mc.font, hoveredStack, mouseX, mouseY);
         }
-
-    }
-
-    @Override
-    protected void renderWidget(GuiGraphics p_282139_, int p_268034_, int p_268009_, float p_268085_) {
-
     }
 
     @Override
@@ -84,12 +82,16 @@ public class PlayerInventoryWidget extends AbstractWidget {
             for (int col = 0; col < cols; col++) {
                 int index = (row == 3) ? col : 9 + row * 9 + col;
 
-                int slotX = getX() + col * slotSize;
-                int slotY = getY() + row * slotSize;
+                int slotX = this.getX() + col * slotSize;
+                int slotY = this.getY() + row * slotSize;
 
                 if (mouseX >= slotX && mouseX <= slotX + 16 && mouseY >= slotY && mouseY <= slotY + 16) {
                     ItemStack clicked = inventory.getItem(index);
                     if (!clicked.isEmpty() && onItemClicked != null) {
+                        LocalPlayer player = Minecraft.getInstance().player;
+                        if (player != null) {
+                            player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.25F, 1.0F);
+                        }
                         onItemClicked.accept(clicked.copy());
                     }
                     return true;

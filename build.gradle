@@ -4,39 +4,28 @@ plugins {
     id 'eclipse'
     id 'idea'
     id 'java'
+    id 'maven-publish'
     id 'net.minecraftforge.gradle' version '[6.0.16,6.2)' apply false
-    id "com.modrinth.minotaur" version "2.+"
+    id 'net.neoforged.moddev' version '2.0.143' apply false
+    id "com.modrinth.minotaur" version "2.+" apply false
 }
 
 ext.sharedGameVersions = []
-ext.sharedLoaders = ['forge']
-ext.statusF = "BETA"
+ext.sharedLoaders = []
 
 allprojects {
     apply plugin: 'eclipse'
     apply plugin: 'idea'
     apply plugin: 'java'
-    apply plugin: 'com.modrinth.minotaur'
-
-    buildscript {
-        repositories {
-            // These repositories are only for Gradle plugins, put any other repositories in the repository block further below
-            maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
-            mavenCentral()
-        }
-        dependencies {
-            classpath 'org.spongepowered:mixingradle:0.7-SNAPSHOT'
-        }
-    }
+    apply plugin: 'maven-publish'
 
     group = mod_group_id
     version = mod_version
 
-    java {
-        toolchain.languageVersion = JavaLanguageVersion.of(17)
-    }
-
     repositories {
+        maven {
+            url "https://repo.lucko.me/"
+        }
         maven {
             name 'Craft Tweaker Repo'
             url 'https://maven.blamejared.com/'
@@ -50,6 +39,12 @@ allprojects {
 }
 
 subprojects {
+    if (it.name != "Core") {
+        it.tasks.named("processResources") {
+            from(project(":Core").sourceSets.main.resources)
+        }
+    }
+
     afterEvaluate { p ->
         if (p.plugins.hasPlugin('com.modrinth.minotaur')) {
             def modrinthToken = System.getenv("MODRINTH_TOKEN")
@@ -58,26 +53,48 @@ subprojects {
                 throw new GradleException("Missing environment variable: MODRINTH_TOKEN")
             }
 
+            def changelogFile = file("CHANGELOG.md")
+            def changelog = ""
+            if (changelogFile.exists()) {
+                def text = changelogFile.getText("UTF-8")
+
+                def matcher = text =~ /(?ms)^# Version.*?(?=^# Version|\z)/
+
+                if (matcher.find()) {
+                    changelog = matcher.group().trim()
+                }
+            }
+
+            println("The ChangeLog: \n$changelog")
+
             p.modrinth {
                 println("versions: $p.ext.sharedGameVersions, loaders: $p.ext.sharedLoaders, status: $p.ext.status")
                 // throw new GradleException("Stopping task because condition was met")
+
+
                 token = modrinthToken
                 projectId = modrinth_proj_id
                 uploadFile = tasks.named("jar")
                 gameVersions = p.ext.has('sharedGameVersions') ? p.ext.sharedGameVersions : p.minecraft_version
-                loaders = p.ext.has('supportedLoaders') ? p.ext.supportedLoaders : ["forge"]
+                loaders = p.ext.has('sharedLoaders') ? p.ext.sharedLoaders : ["forge"]
                 status = p.ext.has('status') ? p.ext.status : "BETA"
-                changelog = """
-# Version 0.0.5 - AKARI
-- Fixed the capabilities and claimed kits not saving when a player dies, rejoins the world or changes dimensions. This was mainly because the onCLone logic was wrong. It's fixed now tho... (major bug)
-- Added support for 1.20.1 (major addition)
-- Added `autoRollFR` means auto-roll from right-click in config. This makes it so that instead of opening a whole gui to roll it just auto rolls for you and gives you the items. (minor addition)
-"""
+                it.changelog = changelog
                 dependencies = [
                         new ModDependency('vvuO3ImH', 'optional'),
                         new ModDependency('Xg35A4rS', 'optional')
                 ]
             }
         }
+    }
+}
+
+subprojects { p ->
+    p.plugins.withId("net.minecraftforge.gradle") {
+        apply from: rootProject.file("gradle/forge.gradle"),
+                to: p
+    }
+    p.plugins.withId("net.neoforged.moddev") {
+        apply from: rootProject.file("gradle/neoforge.gradle"),
+                to: p
     }
 }

@@ -1,7 +1,22 @@
-# Version 0.0.5 - AKARI
+# Version 0.0.5 - MAJA
+
+- created abstraction layer to further allow expansion to other minecraft versions this was a large overhaul of the code
+  base but will allow for neater releases of versions and consistency (major overhaul)
 - Fixed the capabilities and claimed kits not saving when a player dies, rejoins the world or changes dimensions. This was mainly because the onCLone logic was wrong. It's fixed now tho... (major bug)
-- Added support for 1.20.1 (major addition)
-- Added `autoRollFR` means auto-roll from right-click in config. This makes it so that instead of opening a whole gui to roll it just auto rolls for you and gives you the items. (minor addition)
+- Added support for 1.20.1 (minor addition) - forge
+- Added support for 1.20.4 (minor addition) - forge
+- Added support for 1.21.1 (minor addition) - neoforge
+- Remade The UI for kit selection adding new fresh looks (minor overhaul)
+- Added a createdAt field to Kits JSON Format to allow sorting by date in the new UI (minor addition)
+- Added `autoRollFR` means auto-roll from right-click in config. This makes it so that instead of opening a whole gui to
+  roll it just auto rolls for you and gives you the items. Currently, it is enforced per server instance so the client's
+  config is effectively ignored. (minor addition)
+- Added hotReload of configs to client to enable enforcing of rules without a server restart addition
+- Added fresh new advancements for a more... "personalized" feel
+- Added and mapped all translatable components to translations: Currently English and Serbian (Latin)
+- Data Fixxer Upping of older kit formats to the new serialized format while also moving reloads to the logical server
+  side only since some version require an HolderLookup.Provider to perform serializations.
+- <span style="color:red;"> Make sure to back up your world before updating as I don't expect it to, but some issues may arise </span>
 
 # Version 0.0.4 - ARI
 - Destroy starter kit on death if "give type" is `ALWAYS` (minor addition)

@@ -1,84 +1,96 @@
 package org.vicky.starterkits;
 
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
+import net.luckperms.api.LuckPerms;
+import net.luckperms.api.LuckPermsProvider;
+import net.luckperms.api.model.user.User;
+import net.minecraft.client.Minecraft;
+import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.AddReloadListenerEvent;
-import net.minecraftforge.event.AttachCapabilitiesEvent;
-import net.minecraftforge.event.entity.living.LivingDropsEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.server.ServerStartingEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
-import net.minecraftforge.network.NetworkDirection;
-import net.minecraftforge.network.PacketDistributor;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.fml.loading.FMLEnvironment;
+import net.minecraftforge.fml.loading.FMLPaths;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.vicky.starterkits.client.ComponentUtil;
-import org.vicky.starterkits.config.StarterKitsConfig;
-import org.vicky.starterkits.data.KitDataManager;
-import org.vicky.starterkits.init.DefaultInits;
+import org.vicky.core.starterkits.PlatformStarterKits;
+import org.vicky.core.starterkits.commons.PermissionProvider;
+import org.vicky.core.starterkits.commons.slotable_helpers.SlotHelper;
+import org.vicky.core.starterkits.config.StarterKitsConfig;
+import org.vicky.core.starterkits.data.KitDataManager;
+import org.vicky.core.starterkits.init.DefaultInits;
+import org.vicky.core.starterkits.logic.achievement.PlatformAdvancementManager;
+import org.vicky.core.starterkits.logic.achievement.PlatformAdvancementRegistrar;
+import org.vicky.core.starterkits.logic.command.ArgumentCreator;
+import org.vicky.core.starterkits.network.PlatformNetwork;
+import org.vicky.core.starterkits.platform.ConfigProvider;
+import org.vicky.core.starterkits.platform.LoggerFactory;
+import org.vicky.core.starterkits.platform.PlatformEnvironment;
+import org.vicky.core.starterkits.platform.PlatformPaths;
+import org.vicky.core.starterkits.platform.client.PlatformClient;
+import org.vicky.core.starterkits.platform.item.PlatformItemFactory;
+import org.vicky.core.starterkits.platform.server.PlatformServer;
+import org.vicky.starterkits.commons.slotable_helpers.ForgeSlotHelper;
+import org.vicky.starterkits.config.PlatformStarterKitsConfig;
+import org.vicky.starterkits.data.ForgeJsonReloadListener;
 import org.vicky.starterkits.init.ModItems;
-import org.vicky.starterkits.logic.ClaimedKitsProvider;
-import org.vicky.starterkits.logic.GiveSelectorMode;
+import org.vicky.starterkits.logic.ForgeArgumentCreator;
+import org.vicky.starterkits.logic.advancement.ForgeAdvancementManager;
+import org.vicky.starterkits.logic.advancement.ForgeAdvancementRegistrar;
 import org.vicky.starterkits.network.PacketHandler;
-import org.vicky.starterkits.network.packets.KitListPacket;
-import org.vicky.starterkits.network.packets.SyncClaimedKitsPacket;
-import org.vicky.starterkits.network.packets.SyncConfigPacket;
+import org.vicky.starterkits.platform.ForgeClient;
+import org.vicky.starterkits.platform.ForgeItemFactory;
+import org.vicky.starterkits.platform.ForgeLogger;
+import org.vicky.starterkits.platform.ForgeServer;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
-
-import static org.vicky.starterkits.init.DefaultInits.makeKitSelectorItem;
-import static org.vicky.starterkits.init.ModItems.ITEMS;
-import static org.vicky.starterkits.init.ModItems.KIT_SELECTOR;
+import java.nio.file.Path;
+import java.util.Optional;
 
 @Mod(StarterKits.MOD_ID)
-public class StarterKits {
+public class StarterKits implements PlatformStarterKits {
 
-    public static final String MOD_ID = "starterkits";
-    public static Logger LOGGER;
+    public static final String MOD_ID = PlatformStarterKits.MOD_ID;
+    public static final Logger LOGGER = LogManager.getLogger(MOD_ID);
 
-    public static KitDataManager KIT_DATA = new KitDataManager();
-    private final DefaultInits defaultInits = new DefaultInits();
+    public static StarterKitsConfig.CommonConfig COMMON;
+
+    public static ForgeJsonReloadListener<KitDataManager> KIT_DATA =
+            new ForgeJsonReloadListener<>(new KitDataManager());
 
     public StarterKits() {
-        LOGGER = LogManager.getLogger(MOD_ID);
+        StarterKits.LOGGER.debug("Called init on MainClass");
+        PlatformStarterKits.setInstance(this);
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         registerSetup(modBus);
         ModItems.ITEMS.register(modBus);
         MinecraftForge.EVENT_BUS.register(this);
         ModLoadingContext.get().registerConfig(
                 net.minecraftforge.fml.config.ModConfig.Type.COMMON,
-                StarterKitsConfig.COMMON_SPEC
+                PlatformStarterKitsConfig.COMMON_SPEC
         );
-
+        ModLoadingContext.get().registerConfig(
+                ModConfig.Type.CLIENT,
+                PlatformStarterKitsConfig.ClientConfig.SPEC
+        );
+        COMMON = PlatformStarterKitsConfig.COMMON;
+        MinecraftForge.EVENT_BUS.addListener((AddReloadListenerEvent e) -> e.addListener(KIT_DATA));
     }
 
+
     private void registerSetup(IEventBus modBus) {
-        modBus.addListener(this::commonSetup);
+        modBus.addListener(this::platformCommonSetup);
         modBus.addListener(this::onLoadComplete);
     }
 
     private void onLoadComplete(FMLLoadCompleteEvent event) {
-        MinecraftForge.EVENT_BUS.addListener((AddReloadListenerEvent e) -> e.addListener(KIT_DATA));
-        KIT_DATA.reloadKitsFromConfigFolder();
+        KIT_DATA.getResourceLoader().reloadKitsFromConfigFolder();
         try {
             DefaultInits.startFileWatcher();
         }
@@ -88,8 +100,141 @@ public class StarterKits {
         }
     }
 
-    private void commonSetup(final FMLCommonSetupEvent event) {
-        event.enqueueWork(defaultInits::ensureDefaultKits);
-        event.enqueueWork(PacketHandler::register);
+    private void platformCommonSetup(final FMLCommonSetupEvent event) {
+        event.enqueueWork(this::commonSetup);
+    }
+
+    @Override
+    public org.vicky.core.starterkits.platform.Logger getLogger() {
+        return new ForgeLogger(LOGGER);
+    }
+
+    @Override
+    public PlatformItemFactory getItemFactory() {
+        return ForgeItemFactory.INSTANCE;
+    }
+
+    @Override
+    public SlotHelper getSlotHelper() {
+        return new ForgeSlotHelper();
+    }
+
+    @Override
+    public ConfigProvider getConfig() {
+        return () -> PlatformStarterKitsConfig.COMMON;
+    }
+
+    @Override
+    public LoggerFactory getLoggerFactory() {
+        return clazz -> new ForgeLogger(LOGGER);
+    }
+
+    @Override
+    public KitDataManager getKitManager() {
+        return KIT_DATA.getResourceLoader();
+    }
+
+    private final PacketHandler PACKET_HANDLER = new PacketHandler();
+
+    @Override
+    public PlatformNetwork network() {
+        return PACKET_HANDLER;
+    }
+
+    @Override
+    public PlatformPaths paths() {
+        return new PlatformPaths() {
+            @Override
+            public Path configDirectory() {
+                return FMLPaths.CONFIGDIR.get();
+            }
+
+            @Override
+            public Path dataDirectory() {
+                return FMLPaths.MODSDIR.get();
+            }
+
+            @Override
+            public Path cacheDirectory() {
+                return FMLPaths.GAMEDIR.get().resolve("StarterKitsCache");
+            }
+        };
+    }
+
+    @Override
+    public PermissionProvider permissions() {
+        return (player, permission) -> {
+            try {
+                LuckPerms api = LuckPermsProvider.get();
+                User user = api.getUserManager().getUser(player.uuid());
+                if (user != null) {
+                    return user.getCachedData().getPermissionData().checkPermission(permission).asBoolean();
+                }
+            } catch (IllegalStateException ignored) {/* Do nothing lol */}
+            return player.hasPermissions(2);
+        };
+    }
+
+    public static final ForgeAdvancementRegistrar registrar
+            = new ForgeAdvancementRegistrar();
+
+    @Override
+    public PlatformAdvancementRegistrar advancementRegistry() {
+        return registrar;
+    }
+
+    public static final ForgeAdvancementManager manager
+            = new ForgeAdvancementManager();
+
+    @Override
+    public PlatformAdvancementManager advancements() {
+        return manager;
+    }
+
+    @Override
+    public PlatformEnvironment environment() {
+        return new PlatformEnvironment() {
+            @Override
+            public boolean isClient() {
+                return FMLEnvironment.dist == Dist.CLIENT;
+            }
+
+            @Override
+            public boolean isServer() {
+                return FMLEnvironment.dist == Dist.DEDICATED_SERVER;
+            }
+
+            @Override
+            public void runOnClient(Runnable runnable) {
+                DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> runnable);
+            }
+        };
+    }
+
+    @Override
+    public PlatformClient client() {
+        return DistExecutor.unsafeRunForDist(
+                () -> () -> ForgeClient.INSTANCE,  // Client physical side
+                () -> () -> null                 // Server physical side
+        );
+    }
+
+    @Override
+    public Optional<PlatformServer> server() {
+        return Optional.ofNullable(DistExecutor.unsafeRunForDist(
+                () -> () -> {
+                    Minecraft mc = Minecraft.getInstance();
+                    if (mc.getSingleplayerServer() != null) {
+                        return new ForgeServer(mc.getSingleplayerServer());
+                    }
+                    return null;
+                },
+                () -> ForgeServer::new                 // Server physical side
+        ));
+    }
+
+    @Override
+    public ArgumentCreator<?> command() {
+        return new ForgeArgumentCreator();
     }
 }

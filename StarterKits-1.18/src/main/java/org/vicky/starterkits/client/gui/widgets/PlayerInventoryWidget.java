@@ -4,10 +4,11 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.material.Material;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
@@ -88,6 +89,10 @@ public class PlayerInventoryWidget extends AbstractWidget {
                 if (mouseX >= slotX && mouseX <= slotX + 16 && mouseY >= slotY && mouseY <= slotY + 16) {
                     ItemStack clicked = inventory.getItem(index);
                     if (!clicked.isEmpty() && onItemClicked != null) {
+                        LocalPlayer player = Minecraft.getInstance().player;
+                        if (player != null) {
+                            player.playSound(SoundEvents.UI_BUTTON_CLICK, 0.25F, 1.0F);
+                        }
                         onItemClicked.accept(clicked.copy());
                     }
                     return true;
