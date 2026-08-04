@@ -1,7 +1,39 @@
-This work is licensed under CC BY-NC-SA 4.0.
-See https://creativecommons.org/licenses/by-nc-sa/4.0/
+# StarterKits License v1.0
 
-Summary:
-- You can use, share, and modify this mod non-commercially.
-- You **must give credit** to the original author (VickyE).
-- You must license your derivative works under the same license.
+Copyright (c) 2025 m.victorious20
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated files (the "Software"), to use, copy, modify, merge, publish, distribute, and include the Software in personal or commercial projects, subject to the following conditions:
+
+## Permissions
+
+You may:
+
+* Use this project for any purpose.
+* Include this project in public or private Minecraft modpacks.
+* Modify the source code.
+* Fork the repository.
+* Create addons or integrations.
+* Learn from or reference the implementation.
+
+## Conditions
+
+You must:
+
+1. Give appropriate credit to the original author (m.victorious20).
+2. Include this license in any substantial redistribution of the Software or modified versions.
+3. Clearly state when you have modified the Software.
+4. Not claim authorship of the original project or represent your version as the official release.
+
+## Restrictions
+
+You may not:
+
+* Sell this Software by itself or as a standalone product.
+* Remove copyright notices from the source code.
+* Use the project name, logo, or branding in a way that suggests endorsement by the original author without permission.
+
+## Disclaimer
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT.
+
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
