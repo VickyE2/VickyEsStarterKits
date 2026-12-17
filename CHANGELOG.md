@@ -1,3 +1,8 @@
+# Version 0.0.5.1 - MAJA
+
+- Update Forge byte buffer implementation to use `writeItemStack` instead of `writeItem` across versions which was an
+  issue that caused dropping of relevant item nbt (major bug)
+
 # Version 0.0.5 - MAJA
 
 - created abstraction layer to further allow expansion to other minecraft versions this was a large overhaul of the code

@@ -6,9 +6,9 @@ import org.vicky.core.starterkits.client.ComponentUtil;
 import org.vicky.core.starterkits.logic.achievement.StarterKitAdvancements;
 import org.vicky.core.starterkits.network.packets.AutoRollRequest;
 import org.vicky.core.starterkits.network.packets.OpenKitSelectorScreenPacket;
+import org.vicky.core.starterkits.platform.ScreenType;
 import org.vicky.core.starterkits.platform.item.PlatformItemData;
 import org.vicky.core.starterkits.platform.item.PlatformItemStack;
-import org.vicky.core.starterkits.platform.item.ScreenType;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;

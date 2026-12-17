@@ -67,7 +67,7 @@ public class ForgeByteBuffer implements PacketBuffer {
     @Override
     public void writeItem(PlatformItemStack value) {
         if (value instanceof ForgeItemStack stack)
-            buf.writeItem(stack.delegate());
+            buf.writeItemStack(stack.delegate(), false);
     }
 
     @Override

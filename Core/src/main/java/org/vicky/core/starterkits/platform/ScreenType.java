@@ -1,4 +1,4 @@
-package org.vicky.core.starterkits.platform.item;
+package org.vicky.core.starterkits.platform;
 
 public enum ScreenType {
 

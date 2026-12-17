@@ -1,7 +1,7 @@
 package org.vicky.core.starterkits.platform.client;
 
 import org.vicky.core.starterkits.data.Kit;
-import org.vicky.core.starterkits.platform.item.ScreenType;
+import org.vicky.core.starterkits.platform.ScreenType;
 import org.vicky.core.starterkits.platform.player.PlatformPlayer;
 
 import java.util.List;

@@ -2,7 +2,7 @@ package org.vicky.core.starterkits.network.packets;
 
 import org.vicky.core.starterkits.PlatformStarterKits;
 import org.vicky.core.starterkits.network.*;
-import org.vicky.core.starterkits.platform.item.ScreenType;
+import org.vicky.core.starterkits.platform.ScreenType;
 
 public record OpenKitSelectorScreenPacket() implements NetworkPacket {
     public static final PacketType<OpenKitSelectorScreenPacket> TYPE = new PacketType<>(
