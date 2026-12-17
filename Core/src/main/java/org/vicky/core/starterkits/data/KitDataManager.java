@@ -33,7 +33,7 @@ public class KitDataManager implements JsonResourceLoader {
             .registerTypeAdapter(Kit.KitSlotable.class, new KitDeserializer.KitSlotableDeserializer())
             .setPrettyPrinting()
             .create();
-    private static final Integer CURRENT_FORMAT = 2;
+    public static final Integer CURRENT_FORMAT = 2;
 
     private Map<String, Kit> kits = new HashMap<>();
 

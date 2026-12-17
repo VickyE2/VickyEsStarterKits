@@ -6,6 +6,7 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 import org.vicky.core.starterkits.client.ComponentUtil;
 import org.vicky.core.starterkits.platform.ResourceId;
 import org.vicky.core.starterkits.platform.item.ItemData;
@@ -75,5 +76,10 @@ public record ForgeItemStack(ItemStack delegate) implements PlatformItemStack {
     @Override
     public boolean isEmpty() {
         return delegate.isEmpty();
+    }
+
+    @Override
+    public @NonNull String toString() {
+        return delegate.toString();
     }
 }

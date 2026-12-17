@@ -6,6 +6,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemLore;
 import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 import org.vicky.core.starterkits.platform.ResourceId;
 import org.vicky.core.starterkits.platform.item.ItemData;
 import org.vicky.core.starterkits.platform.item.PlatformItemEditor;
@@ -67,5 +68,10 @@ public record NeoForgeItemStack(ItemStack delegate) implements PlatformItemStack
     @Override
     public boolean isEmpty() {
         return delegate.isEmpty();
+    }
+
+    @Override
+    public @NonNull String toString() {
+        return delegate.toString();
     }
 }

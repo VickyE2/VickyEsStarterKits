@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import net.minecraft.SharedConstants;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import org.jspecify.annotations.NonNull;
 import org.vicky.core.starterkits.platform.item.ItemData;
 import org.vicky.core.starterkits.platform.tags.ItemDataFormat;
 import org.vicky.core.starterkits.platform.tags.SerializedItemData;
@@ -19,6 +20,11 @@ public record NeoForgeItemData(ItemStack delegate) implements ItemData {
     @Override
     public boolean isEmpty() {
         return delegate.getComponents().isEmpty();
+    }
+
+    @Override
+    public @NonNull String toString() {
+        return delegate.getComponents().toString();
     }
 
     @Override

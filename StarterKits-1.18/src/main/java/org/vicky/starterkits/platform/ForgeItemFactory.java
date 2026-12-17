@@ -1,6 +1,7 @@
 package org.vicky.starterkits.platform;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -49,11 +50,12 @@ public class ForgeItemFactory implements PlatformItemFactory {
     @Override
     public SerializedItemStack serialize(PlatformItemStack stack) {
         if (stack instanceof ForgeItemStack forgeItemStack) {
+            CompoundTag fullTag = forgeItemStack.delegate().save(new CompoundTag());
             return new SerializedItemStack(
                     forgeItemStack.key().toString(),
                     forgeItemStack.delegate().getCount(),
                     ItemDataFormat.LEGACY_NBT,
-                    forgeItemStack.delegate().getOrCreateTag().getAsString(),
+                    fullTag.getAsString(),
                     null
             );
         }
@@ -63,11 +65,30 @@ public class ForgeItemFactory implements PlatformItemFactory {
     @Override
     public PlatformItemStack deserialize(SerializedItemStack serialized) {
         try {
-            return new ForgeItemStack(new ItemStack(
-                    ForgeRegistries.ITEMS.getValue(ResourceLocation.parse(serialized.item())),
-                    serialized.count(),
-                    TagParser.parseTag(serialized.payload())
-            ));
+            CompoundTag parsed = TagParser.parseTag(serialized.payload());
+
+            ItemStack stack;
+
+            // New format: complete ItemStack NBT.
+            if (parsed.contains("id") && parsed.contains("Count")) {
+                stack = ItemStack.of(parsed);
+                stack.setCount(serialized.count());
+            }
+            // Old format: raw item NBT.
+            else {
+                var item = ForgeRegistries.ITEMS.getValue(
+                        ResourceLocation.parse(serialized.item())
+                );
+
+                stack = new ItemStack(
+                        item,
+                        serialized.count(),
+                        parsed
+                );
+            }
+
+            return new ForgeItemStack(stack);
+
         } catch (CommandSyntaxException e) {
             throw new RuntimeException(e);
         }
